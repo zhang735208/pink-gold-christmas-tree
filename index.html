@@ -993,7 +993,7 @@
     <div class="drawer-header">
       <div>
         <div class="drawer-title">粉金照片墙</div>
-        <div class="drawer-sub">上传本地照片挂上圣诞树，仅保存在当前浏览器</div>
+        <div class="drawer-sub">上传照片自动云端同步，打开同一链接的人都能看到</div>
       </div>
       <button class="glass-pill icon-only" id="btn-close-drawer" title="关闭">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1019,8 +1019,11 @@
     </div>
 
     <div class="drawer-footer">
-      <div class="drawer-note" id="drawer-note">当前显示示例卡片</div>
-      <button class="text-btn" id="btn-reset-photos">恢复默认卡片</button>
+      <div class="drawer-note" id="drawer-note">正在连接云端照片墙…</div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="text-btn" id="btn-sync-photos" title="立即从云端同步">刷新</button>
+        <button class="text-btn" id="btn-reset-photos">恢复默认</button>
+      </div>
     </div>
   </aside>
 
@@ -1351,6 +1354,7 @@
     function loadImage(src) {
       return new Promise((resolve, reject) => {
         const img = new Image();
+        if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = reject;
         img.src = src;
@@ -2073,6 +2077,54 @@
       renderPhotoDrawer();
     }
 
+    const CLOUD_API_BASE = 'https://pink-gold-tree-api.pink-gold-xmas.workers.dev';
+    let cloudOnline = false;
+    let isSyncing = false;
+    let lastCloudSig = '';
+
+    function computePhotosSig(list) {
+      return list.map((p) => `${p.id}:${p.caption}`).join('|');
+    }
+
+    async function syncFromCloud({ silent = true } = {}) {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        const resp = await fetch(`${CLOUD_API_BASE}/api/photos`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        cloudOnline = true;
+        const remote = Array.isArray(data.photos) ? data.photos : [];
+        const nextList = remote.length > 0
+          ? remote.map((r) => ({
+              id: r.id,
+              dataUrl: r.url,
+              caption: r.caption,
+              isDefault: false,
+              isCloud: true,
+              createdAt: r.createdAt,
+            }))
+          : createDefaultPhotoList();
+        const sig = remote.length > 0 ? `c:${computePhotosSig(nextList)}` : 'default';
+        if (sig !== lastCloudSig) {
+          lastCloudSig = sig;
+          photos = nextList;
+          if (focusedPhotoIndex >= photos.length) focusedPhotoIndex = -1;
+          await rebuildPhotoWall();
+          updateDockUI();
+        } else {
+          renderPhotoDrawer();
+        }
+        if (!silent) showToast(remote.length > 0 ? `已同步云端 ${remote.length} 张照片 ✦` : '云端暂无照片，当前显示默认卡片', 1600);
+      } catch {
+        cloudOnline = false;
+        renderPhotoDrawer();
+        if (!silent) showToast('云端暂不可达，请稍后重试', 2200);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -2082,8 +2134,17 @@
     function renderPhotoDrawer() {
       const grid = document.getElementById('photo-grid');
       const note = document.getElementById('drawer-note');
-      const hasUser = photos.some((p) => !p.isDefault);
-      note.textContent = hasUser ? `已挂载 ${photos.length} / ${MAX_PHOTOS} 张（本地保存）` : '当前显示示例卡片，上传后自动替换';
+      const hasCloud = photos.some((p) => p.isCloud);
+      const hasUserLocal = photos.some((p) => !p.isDefault && !p.isCloud);
+      if (hasCloud) {
+        note.textContent = `云端已同步 · ${photos.length} / ${MAX_PHOTOS} 张（全员可见）`;
+      } else if (hasUserLocal) {
+        note.textContent = `离线本地暂存 · ${photos.length} 张（未同步到云端）`;
+      } else if (cloudOnline) {
+        note.textContent = '云端已连接 · 当前显示示例卡片';
+      } else {
+        note.textContent = '云端暂不可达 · 显示默认卡片';
+      }
       grid.innerHTML = '';
 
       photos.forEach((item, idx) => {
@@ -2092,7 +2153,7 @@
         card.className = 'photo-item';
         card.innerHTML = `
           <div class="photo-thumb-wrap" data-idx="${idx}">
-            <img src="${item.dataUrl}" alt="${safeCap}" loading="lazy" />
+            <img src="${item.dataUrl}" alt="${safeCap}" loading="lazy" crossorigin="anonymous" />
             <span class="photo-item-tag">#${String(idx + 1).padStart(2, '0')}</span>
             <button class="photo-del-btn" data-del="${idx}" title="移除">×</button>
           </div>
@@ -2114,10 +2175,26 @@
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const idx = Number(btn.dataset.del);
-          photos.splice(idx, 1);
-          if (photos.length === 0) {
-            photos = createDefaultPhotoList();
+          const target = photos[idx];
+          if (!target) return;
+          if (target.isCloud) {
+            try {
+              const resp = await fetch(`${CLOUD_API_BASE}/api/photos/${encodeURIComponent(target.id)}`, { method: 'DELETE' });
+              if (!resp.ok) throw new Error('删除失败');
+              photos.splice(idx, 1);
+              if (photos.length === 0) photos = createDefaultPhotoList();
+              lastCloudSig = photos.some((p) => p.isCloud) ? `c:${computePhotosSig(photos)}` : 'default';
+              if (focusedPhotoIndex >= photos.length) focusedPhotoIndex = -1;
+              await rebuildPhotoWall();
+              updateDockUI();
+              showToast('已从云端移除该照片', 1400);
+            } catch {
+              showToast('移除失败，请检查网络后重试', 2000);
+            }
+            return;
           }
+          photos.splice(idx, 1);
+          if (photos.length === 0) photos = createDefaultPhotoList();
           if (focusedPhotoIndex >= photos.length) focusedPhotoIndex = -1;
           await persistIfUser();
           await rebuildPhotoWall();
@@ -2127,8 +2204,26 @@
       grid.querySelectorAll('.photo-caption-input').forEach((inp) => {
         inp.addEventListener('change', async () => {
           const idx = Number(inp.dataset.cap);
-          if (!photos[idx]) return;
-          photos[idx].caption = inp.value.trim() || `冬日记忆 ${idx + 1}`;
+          const target = photos[idx];
+          if (!target) return;
+          const nextCap = inp.value.trim().slice(0, 18) || `冬日记忆 ${idx + 1}`;
+          target.caption = nextCap;
+          if (target.isCloud) {
+            try {
+              const resp = await fetch(`${CLOUD_API_BASE}/api/photos/${encodeURIComponent(target.id)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ caption: nextCap }),
+              });
+              if (!resp.ok) throw new Error('保存失败');
+              lastCloudSig = `c:${computePhotosSig(photos)}`;
+              await rebuildPhotoWall();
+              showToast('标题已云端同步', 1200);
+            } catch {
+              showToast('标题同步失败，请稍后重试', 1800);
+            }
+            return;
+          }
           await persistIfUser();
           await rebuildPhotoWall();
         });
@@ -2146,7 +2241,7 @@
     }
 
     async function persistIfUser() {
-      const userOnly = photos.filter((p) => !p.isDefault);
+      const userOnly = photos.filter((p) => !p.isDefault && !p.isCloud);
       await savePhotosToDB(userOnly);
     }
 
@@ -2158,47 +2253,74 @@
         reader.readAsDataURL(file);
       });
       const img = await loadImage(rawUrl);
-      const maxDim = 900;
+      const maxDim = 860;
       const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
       const cv = document.createElement('canvas');
       cv.width = Math.round((img.naturalWidth || 512) * scale);
       cv.height = Math.round((img.naturalHeight || 512) * scale);
       cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      return cv.toDataURL('image/jpeg', 0.86);
+      return cv.toDataURL('image/jpeg', 0.82);
     }
 
     async function handleUploadFiles(fileList) {
       const files = [...fileList].filter((f) => f.type.startsWith('image/'));
       if (!files.length) return;
-      // Clear default cards when user uploads their first real photos
-      if (photos.every((p) => p.isDefault)) {
-        photos = [];
-      }
-      const room = MAX_PHOTOS - photos.length;
+      const currentCloudCount = photos.filter((p) => p.isCloud).length;
+      const room = MAX_PHOTOS - (photos.every((p) => p.isDefault) ? 0 : currentCloudCount);
       if (room <= 0) {
-        showToast(`最多支持 ${MAX_PHOTOS} 张照片，请先移除部分照片`);
+        showToast(`照片墙已满（最多 ${MAX_PHOTOS} 张），请先移除部分照片`);
         return;
       }
       const batch = files.slice(0, room);
-      showToast(`正在处理 ${batch.length} 张照片…`, 1800);
+      showToast(`正在上传并同步 ${batch.length} 张照片…`, 2500);
+
+      let uploadedCount = 0;
+      let lastErr = '';
       for (const file of batch) {
+        let dataUrl;
         try {
-          const dataUrl = await compressFileToDataUrl(file);
-          const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 16) || `记忆 ${photos.length + 1}`;
+          dataUrl = await compressFileToDataUrl(file);
+        } catch {
+          continue;
+        }
+        const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 16) || `记忆 ${currentCloudCount + uploadedCount + 1}`;
+        try {
+          const resp = await fetch(`${CLOUD_API_BASE}/api/photos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dataUrl, caption: cleanName }),
+          });
+          if (!resp.ok) {
+            const errJson = await resp.json().catch(() => ({}));
+            lastErr = errJson.error || `HTTP ${resp.status}`;
+            continue;
+          }
+          cloudOnline = true;
+          uploadedCount++;
+        } catch {
+          // Offline fallback: store locally so user doesn't lose the photo
+          lastErr = '云端暂不可达，已暂存本地';
+          if (photos.every((p) => p.isDefault)) photos = [];
           photos.push({
             id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             dataUrl,
             caption: cleanName,
             isDefault: false,
+            isCloud: false,
             createdAt: Date.now() + photos.length,
           });
-        } catch {
-          // skip unreadable image
         }
       }
-      await persistIfUser();
-      await rebuildPhotoWall();
-      showToast(`已挂上 ${batch.length} 张照片 ✨`);
+
+      if (uploadedCount > 0) {
+        lastCloudSig = '';
+        await syncFromCloud({ silent: true });
+        showToast(`已云端同步 ${uploadedCount} 张照片，对方打开链接即可看到 ✨`, 2800);
+      } else {
+        await persistIfUser();
+        await rebuildPhotoWall();
+        showToast(lastErr || '上传失败，请稍后重试', 2600);
+      }
     }
 
     /* ---------- State Machine: Tree / Nebula / Photo Focus ---------- */
@@ -2414,6 +2536,7 @@
     function openDrawer() {
       drawer.classList.add('open');
       backdrop.classList.add('open');
+      syncFromCloud({ silent: true });
     }
     function closeDrawer() {
       drawer.classList.remove('open');
@@ -2440,13 +2563,36 @@
       handleUploadFiles(e.dataTransfer.files);
     });
 
+    document.getElementById('btn-sync-photos').addEventListener('click', () => {
+      syncFromCloud({ silent: false });
+    });
+
     document.getElementById('btn-reset-photos').addEventListener('click', async () => {
+      const hasCloud = photos.some((p) => p.isCloud);
+      if (hasCloud && !window.confirm('确定清空云端共享照片并恢复默认卡片吗？所有打开链接的人都会同步恢复。')) {
+        return;
+      }
+      if (hasCloud || cloudOnline) {
+        try {
+          await fetch(`${CLOUD_API_BASE}/api/photos/reset`, { method: 'POST' });
+        } catch {
+          showToast('清空云端失败，请检查网络', 2000);
+          return;
+        }
+      }
       photos = createDefaultPhotoList();
+      lastCloudSig = 'default';
       await savePhotosToDB([]);
       focusedPhotoIndex = -1;
       await rebuildPhotoWall();
       updateDockUI();
       showToast('已恢复默认示例卡片');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromCloud({ silent: true });
+      }
     });
 
     /* ---------- Webcam Hand Gesture Recognition (MediaPipe Tasks Vision) ---------- */
@@ -2862,9 +3008,10 @@
 
     /* ---------- Boot ---------- */
     (async () => {
+      // Render quickly with defaults or any local fallback, then immediately sync shared cloud photos
       const saved = await loadSavedPhotos();
       if (saved.length > 0) {
-        photos = saved.map((s) => ({ ...s, isDefault: false }));
+        photos = saved.map((s) => ({ ...s, isDefault: false, isCloud: false }));
       } else {
         photos = createDefaultPhotoList();
       }
@@ -2872,6 +3019,8 @@
       updateDockUI();
       animate();
       setTimeout(() => document.getElementById('loader').classList.add('done'), 280);
+
+      syncFromCloud({ silent: true });
 
       // Automatically attempt webcam gesture startup on open (no hard block for file://; graceful fallback)
       setTimeout(() => {
