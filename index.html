@@ -904,7 +904,7 @@
       <div class="brand">
         <div class="brand-eyebrow">WINTER WISH · 2026</div>
         <h1 class="brand-title" id="hero-title">Merry Christmas</h1>
-        <div class="brand-sub">粉金梦幻 · 握拳成树 · 掌开星云 · 捏合赏照</div>
+        <div class="brand-sub">粉金梦幻 · 握拳成树 · 掌开星云 · 捏合/摆手赏照</div>
       </div>
 
       <div class="top-actions hud-interactive">
@@ -950,7 +950,7 @@
         <div class="gesture-legend">
           <div id="legend-fist">✊ 成树</div>
           <div id="legend-palm">🖐 星云</div>
-          <div id="legend-pinch">👌 赏照</div>
+          <div id="legend-pinch">👋 摆手切换</div>
         </div>
         <div class="gesture-notice" id="gesture-notice"></div>
       </div>
@@ -2574,7 +2574,7 @@
     btnTree.addEventListener('click', () => setMode('tree'));
     btnNebula.addEventListener('click', () => setMode('nebula'));
     btnFocus.addEventListener('click', () => {
-      if (focusedPhotoIndex === -1) focusClosestPhoto();
+      if (focusedPhotoIndex === -1) focusPhoto(0);
       else focusPhoto(focusedPhotoIndex + 1);
     });
     document.getElementById('btn-prev-photo').addEventListener('click', () => focusPhoto(focusedPhotoIndex - 1));
@@ -2674,7 +2674,10 @@
       if (e.target.tagName === 'INPUT') return;
       if (e.key === '1') setMode('tree');
       else if (e.key === '2') setMode('nebula');
-      else if (e.key === '3') focusClosestPhoto();
+      else if (e.key === '3') {
+        if (focusedPhotoIndex === -1) focusPhoto(0);
+        else focusPhoto(focusedPhotoIndex + 1);
+      }
       else if (e.key === 'Escape') {
         if (drawer.classList.contains('open')) closeDrawer();
         else if (focusedPhotoIndex !== -1) { focusedPhotoIndex = -1; updateDockUI(); }
@@ -2807,6 +2810,9 @@
     let pendingGesture = null;
     let pendingSince = 0;
     let activeGestureName = 'none';
+    let waveHistory = [];
+    let lastWaveAt = 0;
+    let lastGestureSwitchAt = 0;
     let targetHandYaw = 0;
     let targetHandPitch = 0;
     let smoothedHandYaw = 0;
@@ -2834,6 +2840,8 @@
       detectErrorCount = 0;
       activeGestureName = 'none';
       pendingGesture = null;
+      waveHistory = [];
+      lastWaveAt = 0;
       targetHandYaw = 0;
       targetHandPitch = 0;
       setLegendActive('');
@@ -3069,8 +3077,8 @@
         gestureDot.classList.add('live');
         btnGesture.classList.add('is-active');
         gestureLabel.textContent = '手势运行中';
-        gestureStatus.textContent = '请举手：握拳 / 张开 / 捏合';
-        showToast('摄像头手势识别已开启（画面已隐藏）✋');
+        gestureStatus.textContent = '捏合从第 1 张开始 · 摆手切下一张';
+        showToast('手势已开启：捏合从第 1 张播放，摆手切下一张 👋', 2600);
       } catch (err) {
         stopGesture();
         const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
@@ -3174,6 +3182,7 @@
 
       if (!res || !res.landmarks || res.landmarks.length === 0) {
         hasHandNow = false;
+        waveHistory = [];
         gestureStatus.textContent = '未检测到手掌…';
         pendingGesture = null;
         return;
@@ -3188,15 +3197,48 @@
       targetHandYaw = (0.5 - palmX) * 2.1;
       targetHandPitch = (palmY - 0.5) * 0.45;
 
+      // Track horizontal hand swing ("摆一摆手") to advance to the next photo
+      waveHistory.push({ x: palmX, t: nowMs });
+      while (waveHistory.length > 0 && nowMs - waveHistory[0].t > 550) {
+        waveHistory.shift();
+      }
+      let minX = palmX, maxX = palmX;
+      for (let i = 0; i < waveHistory.length; i++) {
+        if (waveHistory[i].x < minX) minX = waveHistory[i].x;
+        if (waveHistory[i].x > maxX) maxX = waveHistory[i].x;
+      }
+      const waveSpan = maxX - minX;
+      const waveThreshold = focusedPhotoIndex !== -1 ? 0.16 : 0.22;
+      if (
+        waveHistory.length >= 3 &&
+        waveSpan >= waveThreshold &&
+        nowMs - lastWaveAt > 900 &&
+        (focusedPhotoIndex !== -1 || nowMs - lastGestureSwitchAt > 650)
+      ) {
+        lastWaveAt = nowMs;
+        waveHistory = [];
+        const nextIdx = focusedPhotoIndex === -1 ? 0 : (focusedPhotoIndex + 1) % photos.length;
+        focusPhoto(nextIdx);
+        setLegendActive('pinch');
+        const cap = photos[nextIdx]?.caption || '';
+        showToast(`👋 第 ${nextIdx + 1} / ${photos.length} 张${cap ? '「' + cap + '」' : ''}`, 1600);
+        gestureStatus.textContent = `👋 已切换至第 ${nextIdx + 1} 张`;
+        return;
+      }
+
       const raw = classifyHand(lm);
       if (raw !== pendingGesture) {
         pendingGesture = raw;
         pendingSince = nowMs;
       }
 
+      // Suppress accidental palm->nebula triggers while waving to browse photos
+      const recentlyWaving = (focusedPhotoIndex !== -1 && waveSpan > 0.08) || (nowMs - lastWaveAt < 900);
       const holdMs = nowMs - pendingSince;
       if (holdMs > 260 && raw !== 'neutral' && raw !== activeGestureName) {
+        if (raw === 'palm' && recentlyWaving) return;
         activeGestureName = raw;
+        lastGestureSwitchAt = nowMs;
         setLegendActive(raw);
         if (raw === 'fist') {
           setMode('tree', false);
@@ -3205,9 +3247,12 @@
           setMode('nebula', false);
           gestureStatus.textContent = '🖐 张开 · 星云绽放';
         } else if (raw === 'pinch') {
-          focusClosestPhoto();
-          showToast('捏合手势 · 已聚焦照片', 1500);
-          gestureStatus.textContent = '👌 捏合 · 聚焦照片';
+          if (focusedPhotoIndex === -1) {
+            focusPhoto(0);
+            const cap = photos[0]?.caption || '';
+            showToast(`👌 第 1 / ${photos.length} 张${cap ? '「' + cap + '」' : ''}（摆手切下一张）`, 1900);
+          }
+          gestureStatus.textContent = '👌 捏合 · 赏照（摆手切下一张）';
         }
       } else if (raw === 'neutral' && holdMs > 400 && activeGestureName === 'pinch') {
         activeGestureName = 'neutral';
