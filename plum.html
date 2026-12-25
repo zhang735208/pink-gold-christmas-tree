@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>紫红魅影 · 交互式 3D 圣诞树</title>
+  <title>雅紫星愿 · 交互式 3D 圣诞树</title>
   <style>
     :root {
-      --bg-void: #120311;
-      --rose-100: #ffeef7;
-      --rose-200: #ffb4d8;
-      --rose-300: #ff62a8;
-      --rose-400: #c845e8;
-      --champagne: #ff99d6;
-      --champagne-soft: rgba(255, 178, 222, 0.85);
-      --glass-bg: rgba(52, 10, 40, 0.46);
-      --glass-bg-strong: rgba(42, 8, 34, 0.78);
-      --glass-border: rgba(255, 146, 206, 0.32);
-      --glass-highlight: rgba(255, 214, 236, 0.42);
-      --text-main: #fff2f8;
-      --text-sub: rgba(255, 198, 228, 0.82);
-      --shadow-glow: 0 12px 40px rgba(18, 2, 16, 0.62), 0 0 26px rgba(214, 42, 124, 0.24);
+      --bg-void: #0d0618;
+      --rose-100: #f3ecfa;
+      --rose-200: #d6c0ec;
+      --rose-300: #a882d4;
+      --rose-400: #7a4ea8;
+      --champagne: #dfd0eb;
+      --champagne-soft: rgba(216, 196, 236, 0.80);
+      --glass-bg: rgba(34, 18, 52, 0.56);
+      --glass-bg-strong: rgba(26, 14, 42, 0.82);
+      --glass-border: rgba(208, 184, 234, 0.26);
+      --glass-highlight: rgba(236, 224, 250, 0.32);
+      --text-main: #f4eef9;
+      --text-sub: rgba(214, 196, 232, 0.78);
+      --shadow-glow: 0 12px 40px rgba(8, 3, 18, 0.66), 0 0 20px rgba(112, 68, 168, 0.18);
       --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
       --serif: "Didot", "Bodoni MT", "Palatino Linotype", "Georgia", "Songti SC", "STSong", serif;
       --sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -36,7 +36,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(ellipse at 50% 44%, #3c0a2c 0%, #1d051a 52%, #0c020c 100%);
+      background: radial-gradient(ellipse at 50% 44%, #26123a 0%, #150924 52%, #0a0412 100%);
       color: var(--text-main);
       font-family: var(--sans);
       user-select: none;
@@ -117,12 +117,12 @@
       font-size: clamp(28px, 3.6vw, 46px);
       line-height: 1.08;
       letter-spacing: 0.04em;
-      filter: drop-shadow(0 2px 18px rgba(235, 58, 142, 0.48));
+      filter: drop-shadow(0 2px 16px rgba(138, 92, 196, 0.36));
     }
 
     .brand-title span {
       display: inline-block;
-      background: linear-gradient(180deg, #fff0f7 0%, #ff6eb0 48%, #c454ff 100%);
+      background: linear-gradient(180deg, #f6f0fb 0%, #d2baed 52%, #9a72c8 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -159,7 +159,7 @@
       padding: 0 16px;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
-      background: linear-gradient(145deg, rgba(226, 62, 136, 0.22) 0%, rgba(56, 12, 48, 0.56) 100%);
+      background: linear-gradient(145deg, rgba(136, 94, 186, 0.18) 0%, rgba(36, 18, 56, 0.62) 100%);
       backdrop-filter: blur(18px) saturate(1.45);
       -webkit-backdrop-filter: blur(18px) saturate(1.45);
       box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-glow);
@@ -181,8 +181,8 @@
     @media (hover: hover) {
       .glass-pill:hover {
         transform: translateY(-1px);
-        border-color: rgba(255, 132, 198, 0.65);
-        background: linear-gradient(145deg, rgba(238, 72, 150, 0.32) 0%, rgba(78, 16, 68, 0.64) 100%);
+        border-color: rgba(208, 180, 238, 0.52);
+        background: linear-gradient(145deg, rgba(154, 108, 206, 0.26) 0%, rgba(48, 24, 72, 0.70) 100%);
         box-shadow: inset 0 1px 0 rgba(255, 248, 250, 0.5), 0 12px 34px rgba(10, 2, 14, 0.55), 0 0 22px rgba(248, 214, 152, 0.22);
       }
     }
@@ -192,8 +192,8 @@
     }
 
     .glass-pill.is-active {
-      border-color: rgba(255, 128, 200, 0.78);
-      background: linear-gradient(135deg, rgba(228, 46, 118, 0.44) 0%, rgba(154, 42, 204, 0.34) 100%);
+      border-color: rgba(204, 174, 236, 0.62);
+      background: linear-gradient(135deg, rgba(108, 58, 160, 0.48) 0%, rgba(92, 32, 76, 0.40) 100%);
       color: #fffaf5;
       box-shadow: inset 0 1px 0 rgba(255, 250, 244, 0.6), 0 0 24px rgba(255, 178, 208, 0.34);
     }
@@ -214,13 +214,13 @@
     }
 
     .status-dot.live {
-      background: #ff7ec2;
-      box-shadow: 0 0 12px 2px rgba(255, 86, 168, 0.85);
+      background: #d8c2f2;
+      box-shadow: 0 0 10px 2px rgba(196, 162, 238, 0.78);
       animation: dotPulse 1.8s ease-in-out infinite;
     }
 
     .status-dot.loading {
-      background: #cf6aff;
+      background: #9f70cf;
       animation: dotPulse 0.9s ease-in-out infinite;
     }
 
@@ -229,9 +229,9 @@
       height: 18px;
       padding: 0 5px;
       border-radius: 999px;
-      background: rgba(224, 52, 132, 0.32);
-      border: 1px solid rgba(255, 148, 208, 0.58);
-      color: #ffeef7;
+      background: rgba(118, 68, 168, 0.34);
+      border: 1px solid rgba(204, 176, 236, 0.48);
+      color: #f3ecfa;
       font-size: 11px;
       line-height: 16px;
       text-align: center;
@@ -413,7 +413,7 @@
       padding: 6px;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
-      background: linear-gradient(155deg, rgba(206, 48, 122, 0.20) 0%, rgba(44, 10, 38, 0.62) 100%);
+      background: linear-gradient(155deg, rgba(116, 76, 160, 0.18) 0%, rgba(28, 14, 46, 0.68) 100%);
       backdrop-filter: blur(22px) saturate(1.5);
       -webkit-backdrop-filter: blur(22px) saturate(1.5);
       box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-glow);
@@ -450,11 +450,11 @@
     }
 
     .dock-btn.active {
-      color: #fff6fb;
-      background: linear-gradient(135deg, #e0286c 0%, #b4228e 56%, #8826b8 100%);
-      border-color: rgba(255, 186, 224, 0.78);
+      color: #f8f3fc;
+      background: linear-gradient(135deg, #7444a8 0%, #562c82 60%, #64224f 100%);
+      border-color: rgba(218, 196, 242, 0.62);
       font-weight: 500;
-      box-shadow: 0 4px 20px rgba(224, 40, 120, 0.45);
+      box-shadow: 0 4px 18px rgba(84, 40, 132, 0.45);
     }
 
     .dock-sep {
@@ -518,7 +518,7 @@
       z-index: 50;
       border-radius: 24px;
       border: 1px solid rgba(255, 218, 232, 0.28);
-      background: linear-gradient(165deg, rgba(64, 12, 48, 0.88) 0%, rgba(28, 6, 26, 0.92) 100%);
+      background: linear-gradient(165deg, rgba(42, 20, 62, 0.90) 0%, rgba(20, 10, 34, 0.94) 100%);
       backdrop-filter: blur(28px) saturate(1.5);
       -webkit-backdrop-filter: blur(28px) saturate(1.5);
       box-shadow: inset 0 1px 0 rgba(255, 244, 248, 0.38), 0 24px 64px rgba(0, 0, 0, 0.65);
@@ -575,7 +575,7 @@
     }
 
     .dropzone {
-      border: 1.5px dashed rgba(255, 118, 188, 0.56);
+      border: 1.5px dashed rgba(190, 158, 228, 0.46);
       border-radius: 18px;
       padding: 22px 16px;
       text-align: center;
@@ -756,7 +756,7 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: radial-gradient(circle at center, #3a0b2e 0%, #100210 100%);
+      background: radial-gradient(circle at center, #28133d 0%, #0d0518 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -776,8 +776,8 @@
       height: 44px;
       border-radius: 50%;
       border: 2px solid rgba(255, 206, 224, 0.16);
-      border-top-color: #ff5da8;
-      border-right-color: #bf52ff;
+      border-top-color: #d0b4f0;
+      border-right-color: #844cb8;
       animation: spin 1.1s linear infinite;
     }
 
@@ -876,7 +876,7 @@
   <!-- Loading -->
   <div class="loader" id="loader">
     <div class="loader-ring"></div>
-    <div class="loader-text">正在点亮紫红星愿树…</div>
+    <div class="loader-text">正在点亮雅紫星愿树…</div>
   </div>
 
   <!-- WebGL Error Fallback -->
@@ -904,7 +904,7 @@
       <div class="brand">
         <div class="brand-eyebrow">WINTER WISH · 2026</div>
         <h1 class="brand-title" id="hero-title">Merry Christmas</h1>
-        <div class="brand-sub">紫红魅影 · 握拳成树 · 掌开星云 · 捏合/摆手赏照</div>
+        <div class="brand-sub">雅紫星愿 · 握拳成树 · 掌开星云 · 捏合/摆手赏照</div>
       </div>
 
       <div class="top-actions hud-interactive">
@@ -967,7 +967,7 @@
 
       <div class="dock hud-interactive">
         <button class="dock-btn active" id="mode-tree" data-mode="tree">星愿树</button>
-        <button class="dock-btn" id="mode-nebula" data-mode="nebula">绯紫星云</button>
+        <button class="dock-btn" id="mode-nebula" data-mode="nebula">暮紫星云</button>
         <button class="dock-btn" id="mode-focus" data-mode="focus">聚焦照片</button>
         <div class="dock-sep"></div>
         <button class="dock-btn icon-only active" id="btn-autorotate" title="自动旋转">
@@ -994,7 +994,7 @@
   <aside class="photo-drawer" id="photo-drawer" aria-label="照片墙管理">
     <div class="drawer-header">
       <div>
-        <div class="drawer-title">紫红照片墙</div>
+        <div class="drawer-title">雅紫照片墙</div>
         <div class="drawer-sub">上传照片自动云端同步，打开同一链接的人都能看到</div>
       </div>
       <button class="glass-pill icon-only" id="btn-close-drawer" title="关闭">
@@ -1121,14 +1121,14 @@
 
     /* ---------- Default Minimalist Dreamy Polaroid Art ---------- */
     const DEFAULT_CARDS = [
-      { caption: '紫红星愿 · 01', motif: 'star', c1: '#4a0d30', c2: '#b81d66', accent: '#ff9ad0' },
-      { caption: '绯夜初雪', motif: 'snow', c1: '#2e0a3c', c2: '#8e249c', accent: '#ffd0ec' },
-      { caption: '玫红微光', motif: 'moon', c1: '#520a2c', c2: '#cc2462', accent: '#ffb4dc' },
-      { caption: '丝绒礼物 · 04', motif: 'gift', c1: '#400c36', c2: '#a61c72', accent: '#ff99cc' },
-      { caption: '紫晶星河', motif: 'spark', c1: '#2a0838', c2: '#7a1fa2', accent: '#e08cff' },
-      { caption: '热烈与温柔', motif: 'heart', c1: '#520b26', c2: '#d6285a', accent: '#ffd4e8' },
-      { caption: '酒红铃音', motif: 'tree', c1: '#380a34', c2: '#961a6c', accent: '#ff9ed4' },
-      { caption: '点击照片墙上传', motif: 'plus', c1: '#440c38', c2: '#ab2078', accent: '#ffb8df' },
+      { caption: '雅紫星愿 · 01', motif: 'star', c1: '#2b1246', c2: '#6b3b96', accent: '#e6d8f5' },
+      { caption: '暮紫初雪', motif: 'snow', c1: '#211038', c2: '#55307d', accent: '#efe6f8' },
+      { caption: '紫檀微光', motif: 'moon', c1: '#341236', c2: '#6e2854', accent: '#e5cde8' },
+      { caption: '丝绒礼物 · 04', motif: 'gift', c1: '#2c1242', c2: '#623182', accent: '#e4d2ee' },
+      { caption: '紫晶星河', motif: 'spark', c1: '#1d0d33', c2: '#522c7c', accent: '#d8c0f0' },
+      { caption: '庄重与温柔', motif: 'heart', c1: '#361130', c2: '#73244c', accent: '#ead6ea' },
+      { caption: '酒紫铃音', motif: 'tree', c1: '#28103c', c2: '#5f2d7c', accent: '#e2cff2' },
+      { caption: '点击照片墙上传', motif: 'plus', c1: '#26103a', c2: '#5e3285', accent: '#e6d8f4' },
     ];
 
     function createDefaultCardDataUrl(cfg) {
@@ -1266,7 +1266,7 @@
       ctx.fillStyle = 'rgba(255, 240, 244, 0.72)';
       ctx.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(cfg.motif === 'plus' ? '留给你的冬日照片' : 'CRIMSON PLUM WISH', s / 2, s - 64);
+      ctx.fillText(cfg.motif === 'plus' ? '留给你的冬日照片' : 'ROYAL PLUM WISH', s / 2, s - 64);
 
       return cv.toDataURL('image/jpeg', 0.88);
     }
@@ -1277,11 +1277,11 @@
       cv.height = 320;
       const ctx = cv.getContext('2d');
       const bg = ctx.createLinearGradient(0, 0, 256, 320);
-      bg.addColorStop(0, '#78144a');
-      bg.addColorStop(1, '#3b0c3d');
+      bg.addColorStop(0, '#442064');
+      bg.addColorStop(1, '#26103c');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 256, 320);
-      ctx.strokeStyle = 'rgba(255, 148, 206, 0.72)';
+      ctx.strokeStyle = 'rgba(214, 192, 236, 0.65)';
       ctx.lineWidth = 4;
       ctx.strokeRect(18, 18, 220, 284);
       ctx.fillStyle = 'rgba(255, 228, 178, 0.85)';
@@ -1310,7 +1310,7 @@
       ctx.fillRect(0, 0, w, h);
 
       // Subtle rose-gold hairline frame
-      ctx.strokeStyle = 'rgba(176, 46, 118, 0.50)';
+      ctx.strokeStyle = 'rgba(128, 92, 168, 0.52)';
       ctx.lineWidth = 4;
       ctx.strokeRect(6, 6, w - 12, h - 12);
 
@@ -1343,7 +1343,7 @@
       ctx.fillRect(px, py, pw, ph);
 
       // Caption text on chin
-      ctx.fillStyle = '#5a1238';
+      ctx.fillStyle = '#3b1e54';
       ctx.font = '500 24px "PingFang SC", "Microsoft YaHei", "Georgia", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1426,13 +1426,13 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.96;
+    renderer.toneMappingExposure = 0.92;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color('#120312');
-    scene.fog = new THREE.FogExp2('#180417', 0.011);
+    scene.background = new THREE.Color('#0e0619');
+    scene.fog = new THREE.FogExp2('#140a22', 0.011);
 
     camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 180);
     camera.position.set(0, 1.0, 26.8);
@@ -1459,28 +1459,28 @@
     composer.addPass(new RenderPass(scene, camera));
     bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.42,
-      0.50,
-      0.86
+      0.30,
+      0.44,
+      0.92
     );
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
 
     // Lights
-    scene.add(new THREE.AmbientLight('#e89bc8', 0.52));
-    const keyLight = new THREE.DirectionalLight('#ffe4f2', 1.15);
+    scene.add(new THREE.AmbientLight('#ccb4e6', 0.46));
+    const keyLight = new THREE.DirectionalLight('#f2e8f8', 1.12);
     keyLight.position.set(8, 13, 10);
     scene.add(keyLight);
 
-    const pinkRim = new THREE.PointLight('#b434ff', 15, 36, 1.5);
+    const pinkRim = new THREE.PointLight('#8b52c8', 12, 36, 1.6);
     pinkRim.position.set(-7.5, 2.5, -5.5);
     scene.add(pinkRim);
 
-    const goldWarm = new THREE.PointLight('#ff2468', 16, 36, 1.5);
+    const goldWarm = new THREE.PointLight('#8a2c5a', 11, 34, 1.6);
     goldWarm.position.set(6.5, -1.5, 6.5);
     scene.add(goldWarm);
 
-    const crownGlow = new THREE.PointLight('#ff66b2', 11, 18, 1.6);
+    const crownGlow = new THREE.PointLight('#bfa0e6', 9, 18, 1.7);
     crownGlow.position.set(0, 7.1, 0.5);
     scene.add(crownGlow);
 
@@ -1505,16 +1505,16 @@
         uniform float uTime;
         void main() {
           float y = vWorldDir.y;
-          vec3 deep = vec3(0.055, 0.008, 0.065);      // deep royal plum
-          vec3 mid  = vec3(0.18, 0.025, 0.14);        // velvety wine-magenta
-          vec3 ruby = vec3(0.46, 0.045, 0.19);        // glowing crimson-ruby horizon
-          vec3 violet = vec3(0.29, 0.055, 0.42);      // rich amethyst violet wave
+          vec3 deep = vec3(0.032, 0.014, 0.068);      // serene cathedral aubergine
+          vec3 mid  = vec3(0.095, 0.042, 0.165);      // dignified royal purple
+          vec3 wine = vec3(0.19, 0.042, 0.13);        // restrained antique burgundy
+          vec3 amet = vec3(0.17, 0.075, 0.29);        // calm imperial amethyst
           float band = smoothstep(-0.38, 0.08, y) * (1.0 - smoothstep(0.08, 0.66, y));
-          float wave = 0.5 + 0.5 * sin(vWorldDir.x * 2.6 + uTime * 0.18) * cos(vWorldDir.z * 2.1 - uTime * 0.12);
-          vec3 col = mix(deep, mid, smoothstep(-0.68, 0.20, y));
-          col += mix(ruby, violet, wave) * band * 0.48;
+          float wave = 0.5 + 0.5 * sin(vWorldDir.x * 2.3 + uTime * 0.14) * cos(vWorldDir.z * 1.9 - uTime * 0.10);
+          vec3 col = mix(deep, mid, smoothstep(-0.68, 0.22, y));
+          col += mix(amet, wine, wave * 0.55) * band * 0.44;
           float g = smoothstep(0.4, 1.0, max(0.0, dot(vWorldDir, normalize(vec3(0.0, 0.2, -1.0)))));
-          col += vec3(0.24, 0.04, 0.18) * g * 0.38;
+          col += vec3(0.11, 0.055, 0.18) * g * 0.36;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -1544,12 +1544,12 @@
     }
 
     const foliagePalette = [
-      new THREE.Color('#e01e63'), // vivid ruby-magenta red
-      new THREE.Color('#a4209e'), // royal purple-magenta
-      new THREE.Color('#f0488e'), // luminous orchid rose
-      new THREE.Color('#c4124d'), // deep velvet crimson
-      new THREE.Color('#801db8'), // rich amethyst violet
-      new THREE.Color('#5c0a36'), // bordeaux plum inner depth
+      new THREE.Color('#6f3ea6'), // royal imperial purple
+      new THREE.Color('#562c8a'), // deep velvet violet
+      new THREE.Color('#8659b8'), // dignified wisteria amethyst
+      new THREE.Color('#6e1e44'), // restrained antique burgundy wine
+      new THREE.Color('#9a78bd'), // soft misty lavender
+      new THREE.Color('#351854'), // aristocratic dark eggplant shadow
     ];
 
     function makeMorphPoints(count, blending, alphaScale) {
@@ -1729,8 +1729,8 @@
       addBuf.base[i * 3] = tx; addBuf.base[i * 3 + 1] = ty; addBuf.base[i * 3 + 2] = tz;
       addBuf.nebula[i * 3] = Math.cos(ga) * gr; addBuf.nebula[i * 3 + 1] = (rand() - 0.5) * 9.5; addBuf.nebula[i * 3 + 2] = Math.sin(ga) * gr;
 
-      const col = rand() < 0.52 ? new THREE.Color('#ff4d8d') : (rand() < 0.55 ? new THREE.Color('#cf5eff') : new THREE.Color('#ffd0e8'));
-      col.multiplyScalar(1.02 + rand() * 0.24);
+      const col = rand() < 0.48 ? new THREE.Color('#d2b4f2') : (rand() < 0.65 ? new THREE.Color('#efe4f8') : new THREE.Color('#dec0cb'));
+      col.multiplyScalar(0.92 + rand() * 0.20);
       addBuf.color[i * 3] = col.r; addBuf.color[i * 3 + 1] = col.g; addBuf.color[i * 3 + 2] = col.b;
       addBuf.size[i] = 10 + rand() * 11;
       addBuf.phase[i] = rand() * Math.PI * 2;
@@ -1759,7 +1759,7 @@
       addBuf.nebula[idx * 3 + 1] = Math.sin(na) * ringR * Math.sin(tilt);
       addBuf.nebula[idx * 3 + 2] = Math.sin(na) * ringR * Math.cos(tilt);
 
-      const col = new THREE.Color(strand === 0 ? '#ff3f80' : '#c858ff').multiplyScalar(1.08);
+      const col = new THREE.Color(strand === 0 ? '#e4d4f5' : '#b282df').multiplyScalar(0.96);
       addBuf.color[idx * 3] = col.r; addBuf.color[idx * 3 + 1] = col.g; addBuf.color[idx * 3 + 2] = col.b;
       addBuf.size[idx] = 7.5 + rand() * 5.5;
       addBuf.phase[idx] = t * 18.0 + strand * 3.14;
@@ -1785,9 +1785,9 @@
     const crystalCount = 72;
     const crystalGeo = new THREE.OctahedronGeometry(0.2, 0);
     const crystalMat = new THREE.MeshStandardMaterial({
-      color: '#ff9ad0',
-      emissive: '#b4249c',
-      emissiveIntensity: 0.55,
+      color: '#d4bff0',
+      emissive: '#6e42a8',
+      emissiveIntensity: 0.36,
       metalness: 0.3,
       roughness: 0.12,
     });
@@ -1796,11 +1796,11 @@
     const ornamentMeta = [];
     const crystalMeta = [];
     const baubleColors = [
-      new THREE.Color('#cc144e'), // metallic ruby red
-      new THREE.Color('#8d22b0'), // royal violet
-      new THREE.Color('#f03e88'), // bright magenta
-      new THREE.Color('#f5b8da'), // soft orchid pearl
-      new THREE.Color('#69124e'), // deep velvet wine
+      new THREE.Color('#5b2d8a'), // deep royal amethyst
+      new THREE.Color('#702046'), // antique burgundy wine
+      new THREE.Color('#42206b'), // regal twilight purple
+      new THREE.Color('#e0d2eb'), // soft pearl lavender
+      new THREE.Color('#cfb8c4'), // muted antique champagne-mauve
     ];
 
     for (let i = 0; i < ORNAMENT_COUNT; i++) {
@@ -1835,13 +1835,13 @@
     const giftGroup = new THREE.Group();
     const giftMeta = [];
     const giftSpecs = [
-      { ang: 0.25, r: 4.5, sx: 1.05, sy: 0.72, sz: 0.95, box: '#a8144a', rib: '#ff8cc4' },
-      { ang: 1.05, r: 5.0, sx: 0.82, sy: 0.95, sz: 0.82, box: '#6e1a8f', rib: '#ff9ad6' },
-      { ang: 1.95, r: 4.6, sx: 1.2, sy: 0.68, sz: 0.88, box: '#cc1f62', rib: '#e08cff' },
-      { ang: 2.85, r: 5.1, sx: 0.88, sy: 0.75, sz: 0.88, box: '#5c0e44', rib: '#ff5aa0' },
-      { ang: 3.7, r: 4.4, sx: 1.0, sy: 0.9, sz: 0.9, box: '#9c1c74', rib: '#ffd0e8' },
-      { ang: 4.65, r: 4.9, sx: 1.15, sy: 0.62, sz: 0.9, box: '#b81a4a', rib: '#d678ff' },
-      { ang: 5.55, r: 4.7, sx: 0.78, sy: 0.78, sz: 0.78, box: '#7e1ba0', rib: '#ffb2d8' },
+      { ang: 0.25, r: 4.5, sx: 1.05, sy: 0.72, sz: 0.95, box: '#4c2572', rib: '#e2d2ee' },
+      { ang: 1.05, r: 5.0, sx: 0.82, sy: 0.95, sz: 0.82, box: '#662044', rib: '#e5d4dc' },
+      { ang: 1.95, r: 4.6, sx: 1.2, sy: 0.68, sz: 0.88, box: '#391b5c', rib: '#d4bee8' },
+      { ang: 2.85, r: 5.1, sx: 0.88, sy: 0.75, sz: 0.88, box: '#591b3a', rib: '#e0cce4' },
+      { ang: 3.7, r: 4.4, sx: 1.0, sy: 0.9, sz: 0.9, box: '#633c8f', rib: '#efe4f8' },
+      { ang: 4.65, r: 4.9, sx: 1.15, sy: 0.62, sz: 0.9, box: '#461d68', rib: '#dcc4d8' },
+      { ang: 5.55, r: 4.7, sx: 0.78, sy: 0.78, sz: 0.78, box: '#582e7e', rib: '#ece0f4' },
     ];
     giftSpecs.forEach((g, idx) => {
       const box = new THREE.Group();
@@ -1889,20 +1889,20 @@
     }
 
     const starMat = new THREE.MeshStandardMaterial({
-      color: '#ff90c6',
-      emissive: '#d61c72',
-      emissiveIntensity: 1.12,
-      metalness: 0.85,
-      roughness: 0.15,
+      color: '#e8ddf4',
+      emissive: '#9468cc',
+      emissiveIntensity: 0.82,
+      metalness: 0.82,
+      roughness: 0.18,
     });
     const mainStar = new THREE.Mesh(createStarGeometry(0.9, 0.35, 5, 0.18), starMat);
     const haloRing1 = new THREE.Mesh(
       new THREE.TorusGeometry(1.12, 0.022, 12, 64),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.18, 0.25, 0.56), transparent: true, opacity: 0.82 })
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.76, 0.98), transparent: true, opacity: 0.72 })
     );
     const haloRing2 = new THREE.Mesh(
       new THREE.TorusGeometry(1.34, 0.016, 12, 64),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.84, 0.34, 1.12), transparent: true, opacity: 0.75 })
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.76, 0.54, 0.92), transparent: true, opacity: 0.65 })
     );
     haloRing1.rotation.x = Math.PI * 0.38;
     haloRing2.rotation.y = Math.PI * 0.32;
@@ -1914,10 +1914,10 @@
     glowCv.height = 256;
     const gctx = glowCv.getContext('2d');
     const grd = gctx.createRadialGradient(128, 128, 6, 128, 128, 126);
-    grd.addColorStop(0, 'rgba(255, 168, 214, 0.66)');
-    grd.addColorStop(0.3, 'rgba(220, 48, 128, 0.32)');
-    grd.addColorStop(0.68, 'rgba(148, 38, 196, 0.14)');
-    grd.addColorStop(1, 'rgba(120, 20, 160, 0)');
+    grd.addColorStop(0, 'rgba(232, 218, 248, 0.58)');
+    grd.addColorStop(0.3, 'rgba(146, 98, 202, 0.28)');
+    grd.addColorStop(0.68, 'rgba(104, 48, 146, 0.12)');
+    grd.addColorStop(1, 'rgba(62, 26, 98, 0)');
     gctx.fillStyle = grd;
     gctx.fillRect(0, 0, 256, 256);
     const glowSprite = new THREE.Sprite(
@@ -1937,14 +1937,14 @@
     const groundGroup = new THREE.Group();
     groundGroup.position.y = -7.02;
     const ringMat1 = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1.05, 0.26, 0.56),
+      color: new THREE.Color(0.72, 0.54, 0.92),
       transparent: true,
       opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const ringMat2 = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.76, 0.32, 1.02),
+      color: new THREE.Color(0.62, 0.32, 0.54),
       transparent: true,
       opacity: 0.34,
       blending: THREE.AdditiveBlending,
@@ -1959,7 +1959,7 @@
       new THREE.PlaneGeometry(16, 16),
       new THREE.MeshBasicMaterial({
         map: new THREE.CanvasTexture(glowCv),
-        color: '#cc2478',
+        color: '#7c4cb0',
         transparent: true,
         opacity: 0.18,
         blending: THREE.AdditiveBlending,
@@ -2016,7 +2016,7 @@
           float d = length(gl_PointCoord - 0.5);
           if (d > 0.5) discard;
           float a = smoothstep(0.5, 0.0, d);
-          vec3 col = mix(vec3(1.0, 0.72, 0.88), vec3(0.84, 0.56, 1.0), 0.42);
+          vec3 col = mix(vec3(0.94, 0.90, 0.98), vec3(0.78, 0.64, 0.94), 0.42);
           gl_FragColor = vec4(col, a * a * vAlpha);
         }
       `,
@@ -2034,7 +2034,7 @@
       envMapIntensity: 0.2,
     });
     const sharedPinMat = new THREE.MeshStandardMaterial({
-      color: '#ff7ec2',
+      color: '#d8c2ee',
       metalness: 0.9,
       roughness: 0.2,
     });
@@ -2514,7 +2514,7 @@
       }
       updateDockUI();
       if (!silent) {
-        showToast(nextMode === 'nebula' ? '绯紫星云已绽放 ✦' : '已聚合成紫红星愿树 ✦', 1600);
+        showToast(nextMode === 'nebula' ? '暮紫星云已绽放 ✦' : '已聚合成雅紫星愿树 ✦', 1600);
       }
     }
 
@@ -2750,7 +2750,7 @@
           focusedPhotoIndex = -1;
           await rebuildPhotoWall();
           updateDockUI();
-          showToast('已恢复 8 张紫红专属照片');
+          showToast('已恢复 8 张雅紫专属照片');
           return;
         }
       }
@@ -3343,7 +3343,7 @@
           gestureStatus.textContent = '✊ 握拳 · 聚合成树';
         } else if (raw === 'palm') {
           setMode('nebula', false);
-          gestureStatus.textContent = '🖐 张开 · 绯紫星云';
+          gestureStatus.textContent = '🖐 张开 · 暮紫星云';
         } else if (raw === 'pinch') {
           if (focusedPhotoIndex === -1) {
             focusPhoto(0);
