@@ -904,7 +904,7 @@
       <div class="brand">
         <div class="brand-eyebrow">WINTER WISH · 2026</div>
         <h1 class="brand-title" id="hero-title">Merry Christmas</h1>
-        <div class="brand-sub">粉金梦幻 · 握拳成树 · 伸指选照（1–8）· 双掌星云</div>
+        <div class="brand-sub">粉金梦幻 · 握拳成树 · 掌开星云 · 捏合赏照</div>
       </div>
 
       <div class="top-actions hud-interactive">
@@ -948,9 +948,9 @@
       </div>
       <div class="gesture-meta">
         <div class="gesture-legend">
-          <div id="legend-fist">✊ 0 成树</div>
-          <div id="legend-num">☝️ 1–8 选照</div>
-          <div id="legend-palm">👐 10 星云</div>
+          <div id="legend-fist">✊ 成树</div>
+          <div id="legend-palm">🖐 星云</div>
+          <div id="legend-pinch">👌 赏照</div>
         </div>
         <div class="gesture-notice" id="gesture-notice"></div>
       </div>
@@ -2787,8 +2787,8 @@
     const gestureNotice = document.getElementById('gesture-notice');
     const videoEl = document.getElementById('webcam-video');
     const legendFist = document.getElementById('legend-fist');
-    const legendNum = document.getElementById('legend-num');
     const legendPalm = document.getElementById('legend-palm');
+    const legendPinch = document.getElementById('legend-pinch');
 
     let gestureActive = false;
     let gestureStarting = false;
@@ -2806,7 +2806,7 @@
     let lastDetectTs = 0;
     let pendingGesture = null;
     let pendingSince = 0;
-    let activeGestureName = null;
+    let activeGestureName = 'none';
     let targetHandYaw = 0;
     let targetHandPitch = 0;
     let smoothedHandYaw = 0;
@@ -2817,8 +2817,8 @@
 
     function setLegendActive(kind) {
       legendFist.classList.toggle('active', kind === 'fist');
-      legendNum.classList.toggle('active', kind === 'num');
       legendPalm.classList.toggle('active', kind === 'palm');
+      legendPinch.classList.toggle('active', kind === 'pinch');
     }
 
     function isEmbeddedSocialBrowser() {
@@ -2832,7 +2832,7 @@
       hasHandNow = false;
       lastVideoTime = -1;
       detectErrorCount = 0;
-      activeGestureName = null;
+      activeGestureName = 'none';
       pendingGesture = null;
       targetHandYaw = 0;
       targetHandPitch = 0;
@@ -2973,7 +2973,7 @@
             HandLandmarker.createFromOptions(fileset, {
               baseOptions: { modelAssetBuffer: modelBytes.slice(), delegate },
               runningMode: 'VIDEO',
-              numHands: 2,
+              numHands: 1,
             }),
             delegate === 'GPU' ? 20000 : 30000,
             `INIT_${delegate}_TIMEOUT`
@@ -3069,8 +3069,8 @@
         gestureDot.classList.add('live');
         btnGesture.classList.add('is-active');
         gestureLabel.textContent = '手势运行中';
-        gestureStatus.textContent = '比数字 1–8 选照片 · 握拳成树 · 双掌星云';
-        showToast('手势已开启：比数字 1–8 选照，握拳 0 回树 ✋', 2600);
+        gestureStatus.textContent = '请举手：握拳 / 张开 / 捏合';
+        showToast('摄像头手势识别已开启（画面已隐藏）✋');
       } catch (err) {
         stopGesture();
         const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
@@ -3116,52 +3116,28 @@
       return Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 0.5);
     }
 
-    function analyzeSingleHand(lm) {
+    function classifyHand(lm) {
       const wrist = lm[0];
       const palmRef = Math.max(0.05, dist3(wrist, lm[9]));
 
-      // 4 non-thumb fingers: index, middle, ring, pinky
+      // Count extended fingers (index, middle, ring, pinky) relative to palm size
       const tipIdx = [8, 12, 16, 20];
       const pipIdx = [6, 10, 14, 18];
-      const mcpIdx = [5, 9, 13, 17];
-      const ext = [false, false, false, false];
+      let extended = 0;
+      let curled = 0;
       for (let i = 0; i < 4; i++) {
         const dTip = dist3(lm[tipIdx[i]], wrist);
         const dPip = dist3(lm[pipIdx[i]], wrist);
-        const dTipMcp = dist3(lm[tipIdx[i]], lm[mcpIdx[i]]);
-        const dPipMcp = dist3(lm[pipIdx[i]], lm[mcpIdx[i]]);
-        ext[i] = dTip > dPip * 1.12 && dTip > palmRef * 1.38 && dTipMcp > dPipMcp * 1.15;
+        if (dTip > dPip * 1.15 && dTip > palmRef * 1.48) extended++;
+        if (dTip < dPip * 1.03 || dTip < palmRef * 1.2) curled++;
       }
 
-      // Geometry-invariant thumb check (works for left/right hand, palm/back facing camera)
-      const dTipPinky = dist3(lm[4], lm[17]);
-      const dIpPinky = dist3(lm[3], lm[17]);
-      const dTipIndexMcp = dist3(lm[4], lm[5]);
-      const thumbExt = dTipPinky > dIpPinky * 1.15 && dTipPinky > palmRef * 1.06 && dTipIndexMcp > palmRef * 0.56;
-
-      const [indexE, middleE, ringE, pinkyE] = ext;
-      const count = (thumbExt ? 1 : 0) + (indexE ? 1 : 0) + (middleE ? 1 : 0) + (ringE ? 1 : 0) + (pinkyE ? 1 : 0);
-      return { thumbExt, indexE, middleE, ringE, pinkyE, count };
-    }
-
-    function singleHandNumber(h) {
-      // Support Chinese single-hand 6 (🤙 thumb+pinky) and 8 (👍👆 thumb+index)
-      if (h.thumbExt && !h.indexE && !h.middleE && !h.ringE && h.pinkyE) return 6;
-      if (h.thumbExt && h.indexE && !h.middleE && !h.ringE && !h.pinkyE) return 8;
-      return h.count; // 0..5
-    }
-
-    function classifyHandsNumber(landmarksList) {
-      if (!landmarksList || landmarksList.length === 0) return null;
-      if (landmarksList.length === 1) {
-        return singleHandNumber(analyzeSingleHand(landmarksList[0]));
-      }
-      const h0 = analyzeSingleHand(landmarksList[0]);
-      const h1 = analyzeSingleHand(landmarksList[1]);
-      // If one hand rests as a fist (0), allow single-hand Chinese 6 / 8 on the other hand
-      if (h0.count === 0) return singleHandNumber(h1);
-      if (h1.count === 0) return singleHandNumber(h0);
-      return Math.min(10, h0.count + h1.count);
+      const pinchDist = dist3(lm[4], lm[8]) / palmRef;
+      // Pinch: thumb & index fingertips touch closely
+      if (pinchDist < 0.34) return 'pinch';
+      if (curled >= 3 && extended <= 1) return 'fist';
+      if (extended >= 4) return 'palm';
+      return 'neutral';
     }
 
     function processGestureFrame(nowMs) {
@@ -3212,35 +3188,31 @@
       targetHandYaw = (0.5 - palmX) * 2.1;
       targetHandPitch = (palmY - 0.5) * 0.45;
 
-      const rawNum = classifyHandsNumber(res.landmarks);
-      if (rawNum === null) return;
-      if (rawNum !== pendingGesture) {
-        pendingGesture = rawNum;
+      const raw = classifyHand(lm);
+      if (raw !== pendingGesture) {
+        pendingGesture = raw;
         pendingSince = nowMs;
       }
 
       const holdMs = nowMs - pendingSince;
-      if (holdMs > 320 && rawNum !== activeGestureName) {
-        activeGestureName = rawNum;
-        if (rawNum === 0) {
-          setLegendActive('fist');
+      if (holdMs > 260 && raw !== 'neutral' && raw !== activeGestureName) {
+        activeGestureName = raw;
+        setLegendActive(raw);
+        if (raw === 'fist') {
           setMode('tree', false);
-          gestureStatus.textContent = '✊ 0 · 聚合成树';
-        } else if (rawNum === 10 && photos.length < 10) {
-          setLegendActive('palm');
+          gestureStatus.textContent = '✊ 握拳 · 聚合成树';
+        } else if (raw === 'palm') {
           setMode('nebula', false);
-          gestureStatus.textContent = '👐 10 · 粉金星云';
-        } else if (rawNum >= 1 && rawNum <= photos.length) {
-          setLegendActive('num');
-          focusPhoto(rawNum - 1);
-          const cap = photos[rawNum - 1]?.caption || '';
-          showToast(`手势 ${rawNum} · 第 ${rawNum} 张${cap ? '「' + cap + '」' : ''}`, 1700);
-          gestureStatus.textContent = `☝️ ${rawNum} · 第 ${rawNum} 张照片`;
-        } else {
-          setLegendActive('');
-          showToast(`识别到数字 ${rawNum}（当前共 ${photos.length} 张照片）`, 1600);
-          gestureStatus.textContent = `数字 ${rawNum}（超出当前 ${photos.length} 张）`;
+          gestureStatus.textContent = '🖐 张开 · 星云绽放';
+        } else if (raw === 'pinch') {
+          focusClosestPhoto();
+          showToast('捏合手势 · 已聚焦照片', 1500);
+          gestureStatus.textContent = '👌 捏合 · 聚焦照片';
         }
+      } else if (raw === 'neutral' && holdMs > 400 && activeGestureName === 'pinch') {
+        activeGestureName = 'neutral';
+        setLegendActive('');
+        gestureStatus.textContent = '已识别手势，保持移动可旋转';
       }
     }
 
