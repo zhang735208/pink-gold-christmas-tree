@@ -270,14 +270,16 @@
       padding: 10px 12px 6px;
     }
 
+    /* Keep hidden video inside viewport so browsers never throttle offscreen decoding */
     #webcam-video {
       position: fixed;
-      left: -9999px;
-      top: -9999px;
-      width: 160px;
-      height: 120px;
-      opacity: 0;
+      right: 0;
+      bottom: 0;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
       pointer-events: none;
+      z-index: -1;
     }
 
     .gesture-close-btn {
@@ -2611,8 +2613,13 @@
     let gestureStarting = false;
     let gestureRunId = 0;
     let handLandmarker = null;
+    let handLandmarkerPromise = null;
+    let currentDelegate = 'GPU';
+    let detectErrorCount = 0;
+    let recoveringCpu = false;
     let mediaStream = null;
     let lastVideoTime = -1;
+    let lastDetectTs = 0;
     let pendingGesture = null;
     let pendingSince = 0;
     let activeGestureName = 'none';
@@ -2621,6 +2628,8 @@
     let smoothedHandYaw = 0;
     let smoothedHandPitch = 0;
     let hasHandNow = false;
+    let resumePlayBound = false;
+    let lastResumeAttempt = 0;
 
     function setLegendActive(kind) {
       legendFist.classList.toggle('active', kind === 'fist');
@@ -2637,7 +2646,10 @@
       gestureActive = false;
       gestureStarting = false;
       hasHandNow = false;
+      lastVideoTime = -1;
+      detectErrorCount = 0;
       activeGestureName = 'none';
+      pendingGesture = null;
       targetHandYaw = 0;
       targetHandPitch = 0;
       setLegendActive('');
@@ -2652,35 +2664,107 @@
       gestureLabel.textContent = '开启手势';
     }
 
-    async function initHandLandmarker() {
+    function withTimeout(promise, ms, label) {
+      let timer;
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label || 'TIMEOUT')), ms);
+      });
+      return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+    }
+
+    function waitForVideoReady(video, timeoutMs = 4500) {
+      if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          video.removeEventListener('loadeddata', check);
+          video.removeEventListener('canplay', check);
+          video.removeEventListener('playing', check);
+          resolve();
+        };
+        const check = () => {
+          if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) finish();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        video.addEventListener('loadeddata', check);
+        video.addEventListener('canplay', check);
+        video.addEventListener('playing', check);
+      });
+    }
+
+    function bindVideoPlayUnlock() {
+      if (resumePlayBound) return;
+      resumePlayBound = true;
+      const unlock = () => {
+        if (gestureActive && videoEl.srcObject && videoEl.paused) {
+          videoEl.play().catch(() => {});
+        }
+      };
+      window.addEventListener('pointerdown', unlock, { passive: true });
+      window.addEventListener('touchstart', unlock, { passive: true });
+    }
+
+    async function initHandLandmarker({ forceCpu = false } = {}) {
+      if (forceCpu) {
+        try { handLandmarker?.close?.(); } catch {}
+        handLandmarker = null;
+        handLandmarkerPromise = null;
+      }
       if (handLandmarker) return handLandmarker;
-      const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs');
-      const { FilesetResolver, HandLandmarker } = visionMod;
-      const fileset = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'
-      );
-      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+      if (handLandmarkerPromise) return handLandmarkerPromise;
+
+      handLandmarkerPromise = (async () => {
+        const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs');
+        const { FilesetResolver, HandLandmarker } = visionMod;
+        const fileset = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'
+        );
+        const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+        const createWith = (delegate) =>
+          withTimeout(
+            HandLandmarker.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: modelUrl, delegate },
+              runningMode: 'VIDEO',
+              numHands: 1,
+            }),
+            delegate === 'GPU' ? 9000 : 18000,
+            `MODEL_${delegate}_TIMEOUT`
+          );
+
+        if (!forceCpu) {
+          try {
+            const lm = await createWith('GPU');
+            currentDelegate = 'GPU';
+            return lm;
+          } catch (gpuErr) {
+            console.warn('[gesture] GPU delegate failed, falling back to CPU:', gpuErr);
+          }
+        }
+        const lm = await createWith('CPU');
+        currentDelegate = 'CPU';
+        return lm;
+      })();
 
       try {
-        handLandmarker = await HandLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
-          runningMode: 'VIDEO',
-          numHands: 1,
-        });
-      } catch {
-        // Fallback smoothly to CPU delegate if GPU delegate fails
-        handLandmarker = await HandLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
-          runningMode: 'VIDEO',
-          numHands: 1,
-        });
+        handLandmarker = await handLandmarkerPromise;
+        return handLandmarker;
+      } catch (err) {
+        handLandmarkerPromise = null;
+        throw err;
       }
-      return handLandmarker;
     }
 
     async function startGesture({ auto = false } = {}) {
       if (gestureActive || gestureStarting) return;
       gestureStarting = true;
+      lastVideoTime = -1;
+      detectErrorCount = 0;
       const runId = ++gestureRunId;
 
       gestureNotice.classList.remove('show');
@@ -2720,12 +2804,20 @@
           return;
         }
         mediaStream = stream;
+        videoEl.muted = true;
+        videoEl.playsInline = true;
+        videoEl.setAttribute('playsinline', '');
         videoEl.srcObject = mediaStream;
-        await videoEl.play();
-        if (runId !== gestureRunId) return;
+        bindVideoPlayUnlock();
 
+        // Start playback & load MediaPipe in parallel, without letting a deferred autoplay hang forever
+        const playTask = withTimeout(videoEl.play().catch(() => {}), 3000, 'PLAY_TIMEOUT').catch(() => {});
         gestureStatus.textContent = '加载手势识别模型…';
-        await initHandLandmarker();
+        await Promise.all([
+          playTask,
+          waitForVideoReady(videoEl, 4500),
+          initHandLandmarker(),
+        ]);
         if (runId !== gestureRunId) return;
 
         gestureStarting = false;
@@ -2755,7 +2847,6 @@
         }
 
         if (auto) {
-          // Keep the 3D scene completely unobstructed when auto-start cannot obtain a camera
           showToast(isDenied ? '点地址栏允许摄像头，或点右上角「开启手势」' : msg, 3000);
         } else {
           gestureCard.classList.add('is-open');
@@ -2767,7 +2858,7 @@
     }
 
     btnGesture.addEventListener('click', () => {
-      if (gestureActive) stopGesture();
+      if (gestureActive || gestureStarting) stopGesture();
       else startGesture({ auto: false });
     });
     document.getElementById('btn-close-gesture-card').addEventListener('click', () => {
@@ -2808,14 +2899,34 @@
     }
 
     function processGestureFrame(nowMs) {
-      if (!gestureActive || !handLandmarker || videoEl.readyState < 2) return;
+      if (!gestureActive || !handLandmarker || recoveringCpu) return;
+      if (videoEl.paused && videoEl.srcObject && nowMs - lastResumeAttempt > 1200) {
+        lastResumeAttempt = nowMs;
+        videoEl.play().catch(() => {});
+        return;
+      }
+      if (videoEl.readyState < 2 || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return;
       if (videoEl.currentTime === lastVideoTime) return;
       lastVideoTime = videoEl.currentTime;
 
+      // Guarantee strictly monotonically increasing timestamps for MediaPipe VIDEO mode
+      const ts = Math.max(lastDetectTs + 1, Math.round(nowMs));
+      lastDetectTs = ts;
+
       let res;
       try {
-        res = handLandmarker.detectForVideo(videoEl, nowMs);
-      } catch {
+        res = handLandmarker.detectForVideo(videoEl, ts);
+        detectErrorCount = 0;
+      } catch (err) {
+        detectErrorCount++;
+        console.warn('[gesture] detectForVideo error:', err);
+        if (detectErrorCount >= 3 && currentDelegate === 'GPU') {
+          recoveringCpu = true;
+          detectErrorCount = 0;
+          initHandLandmarker({ forceCpu: true })
+            .catch((e) => console.warn('[gesture] CPU fallback failed:', e))
+            .finally(() => { recoveringCpu = false; });
+        }
         return;
       }
 
@@ -3022,12 +3133,12 @@
 
       syncFromCloud({ silent: true });
 
-      // Automatically attempt webcam gesture startup on open (no hard block for file://; graceful fallback)
+      // Delay auto-start slightly so WebGL shaders and cloud textures finish settling first
       setTimeout(() => {
         if (!gestureActive && !gestureStarting) {
           startGesture({ auto: true });
         }
-      }, 650);
+      }, 1200);
     })();
   </script>
 </body>
